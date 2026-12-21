@@ -1,0 +1,50 @@
+
+{% extends "base.html" %}
+
+{% block content %}
+<section class="panel">
+    <h2>My Account</h2>
+    <p>Manage your personal information and delivery details.</p>
+
+    <form method="POST" action="{{ url_for('account') }}">
+
+        <label for="name">Full Name</label>
+        <input
+            type="text"
+            id="name"
+            name="name"
+            value="{{ user.name }}"
+            required
+        >
+
+        <label for="email">Email Address</label>
+        <input
+            type="email"
+            id="email"
+            name="email"
+            value="{{ user.email }}"
+            required
+        >
+
+        <label for="phone">Phone Number</label>
+        <input
+            type="tel"
+            id="phone"
+            name="phone"
+            value="{{ user.phone or '' }}"
+        >
+
+        <label for="address">Delivery Address</label>
+        <textarea
+            id="address"
+            name="address"
+            rows="4"
+        >{{ user.address or '' }}</textarea>
+
+        <button type="submit" class="btn">
+            Save Changes
+        </button>
+
+    </form>
+</section>
+{% endblock %}

@@ -1,0 +1,169 @@
+{% extends "base.html" %}{% block content %}<h1>Admin dashboard</h1><div class="stats"><div>Active products <b>{{stats.products}}</b></div><div>Orders <b>{{stats.orders}}</b></div><div>Demo sales <b>EGP {{stats.sales}}</b></div></div>
+<div class="cols"><section class="panel"><h2>Create product</h2><form method="post" action="/admin/product"><label>Name</label><input name="name" required><label>Category</label><select name="category_id">{% for c in [(1,'Skincare'),(2,'Makeup'),(3,'Haircare'),(4,'Body Care')] %}<option value="{{c[0]}}">{{c[1]}}</option>{% endfor %}</select><label>Description</label><textarea name="description"></textarea><label>Image URL</label><input name="image_url"><button class="btn">Create</button></form>
+<h2>Add variant</h2><form method="post" action="/admin/variant"><label>Product</label><select name="product_id">{% for p in products %}<option value="{{p.id}}">{{p.name}}</option>{% endfor %}</select><label>Variant / shade / size</label><input name="variant_name" required><label>SKU</label><input name="sku" required><label>Price EGP</label><input name="price" type="number" step=".01" min=".01" required><button class="btn">Add variant</button></form>
+<h2>Add inventory batch</h2><form method="post" action="/admin/batch"><label>Variant</label><select name="variant_id">{% for v in variants %}<option value="{{v.id}}">{{v.product_name}} — {{v.variant_name}} ({{v.sku}})</option>{% endfor %}</select><label>Batch number</label><input name="batch_number" required><label>Quantity</label><input name="quantity" type="number" min="1" required><label>Expiry date</label><input name="expiry_date" type="date" required><button class="btn">Add batch</button></form></section>
+<section class="panel">
+<h2>Manage products</h2>
+
+{% for p in products %}
+<div class="line">
+    <form method="post" action="/admin/product/{{ p.id }}/edit">
+
+        <label>Product name</label>
+        <input name="name" value="{{ p.name }}" required>
+
+        <label>Category</label>
+        <select name="category_id">
+            {% for c in [(1,'Skincare'),(2,'Makeup'),(3,'Haircare'),(4,'Body Care')] %}
+                <option value="{{ c[0] }}"
+                    {% if p.category == c[1] %}selected{% endif %}>
+                    {{ c[1] }}
+                </option>
+            {% endfor %}
+        </select>
+
+        <label>Description</label>
+        <textarea name="description">{{ p.description or '' }}</textarea>
+
+        <label>Image URL</label>
+        <input name="image_url" value="{{ p.image_url or '' }}">
+
+        <label>Product status</label>
+<select name="active">
+    <option value="1" {% if p.active == 1 %}selected{% endif %}>Active</option>
+    <option value="0" {% if p.active == 0 %}selected{% endif %}>Inactive</option>
+</select>
+
+        <button class="btn" type="submit">Save Changes</button>
+    </form>
+</div>
+{% endfor %}
+
+<section class="panel">
+  <h2>Low Stock Alerts</h2>
+
+  {% if low_stock %}
+    {% for item in low_stock %}
+      <div class="line">
+        <strong>{{ item.product_name }} — {{ item.variant_name }}</strong>
+        <small>SKU: {{ item.sku }}</small>
+        <b>{{ item.stock }} available</b>
+      </div>
+    {% endfor %}
+  {% else %}
+    <p>All active variants have more than 5 units in stock.</p>
+  {% endif %}
+</section>
+
+<h2>Variants & stock</h2>{% for v in variants %}<div class="line">{{v.product_name}} — {{v.variant_name}} <small>{{v.sku}}</small><b>{{v.stock}} available</b></div>{% endfor %}
+<h2>Suppliers</h2><form method="post" action="/admin/supplier"><input name="name" placeholder="Supplier name" required><input name="email" placeholder="Email"><input name="phone" placeholder="Phone"><button class="btn">Add supplier</button></form>
+<h2>Create supplier order</h2><form method="post" action="/admin/supplier-order"><select name="supplier_id">{% for s in suppliers %}<option value="{{s.id}}">{{s.name}}</option>{% endfor %}</select><select name="variant_id">{% for v in variants %}<option value="{{v.id}}">{{v.product_name}} — {{v.variant_name}}</option>{% endfor %}</select><input name="quantity" type="number" min="1" placeholder="Quantity" required><input name="unit_cost" type="number" min="0" step=".01" placeholder="Unit cost" required><button class="btn">Create pending order</button></form></section></div>
+<section class="panel"><h2>Promo codes</h2><form method="post" action="/admin/promo"><input name="code" placeholder="Code" required><input name="discount" type="number" min=".01" max="100" step=".01" placeholder="Discount %" required><label>Start</label><input name="start" type="date" required><label>End</label><input name="end" type="date" required><input name="limit" type="number" min="1" placeholder="Usage limit (optional)"><button class="btn">Create promo</button></form>{% for p in promos %}<div class="line">
+    {{p.code}} · {{p.discount_percent}}% · used {{p.used_count}}
+    · <strong>{{ 'Active' if p.active else 'Inactive' }}</strong> <form method="post" action="/admin/promo/{{p.id}}/toggle"><button class="linkbtn">Toggle active</button></form></div>{% endfor %}</section>
+
+
+<section class="panel">
+    <h2>Customer Orders</h2>
+
+    {% if orders %}
+        {% for o in orders %}
+            <div class="line">
+                <h3>Order #{{ o.id }}</h3>
+
+                <p><b>Customer:</b> {{ o.customer }}</p>
+                <p><b>Total:</b> EGP {{ "%.2f"|format(o.total) }}</p>
+                <p><b>Payment:</b> {{ o.payment_method }}</p>
+                <p><b>Date:</b> {{ o.created_at }}</p>
+                <p><b>Current Status:</b> {{ o.status }}</p>
+
+                <form method="POST"
+                      action="/admin/order/{{ o.id }}">
+
+                    <label>Update Order Status</label>
+
+                    <select name="status" required>
+                        <option value="Preparing"
+                            {% if o.status == 'Preparing' %}selected{% endif %}>
+                            Preparing
+                        </option>
+
+                        <option value="Out for delivery"
+                            {% if o.status == 'Out for delivery' %}selected{% endif %}>
+                            Out for delivery
+                        </option>
+
+                        <option value="Delivered"
+                            {% if o.status == 'Delivered' %}selected{% endif %}>
+                            Delivered
+                        </option>
+
+                        <option value="Cancelled"
+                            {% if o.status == 'Cancelled' %}selected{% endif %}>
+                            Cancelled
+                        </option>
+                    </select>
+
+                    <button class="btn" type="submit">
+                        Update Status
+                    </button>
+                </form>
+            </div>
+        {% endfor %}
+    {% else %}
+        <p>No customer orders yet.</p>
+    {% endif %}
+</section>
+
+<section class="panel">
+    <h2>Supplier orders</h2>
+
+    {% if supplier_orders %}
+        {% for o in supplier_orders %}
+            <div class="line">
+                <h3>Supplier Order #{{ o.id }}</h3>
+
+                <p>
+                    <b>Supplier:</b> {{ o.supplier_name }}
+                </p>
+
+                <p>
+                    <b>Products:</b> {{ o['items'] }}
+                </p>
+
+                <p>
+                    <b>Total cost:</b> EGP {{ "%.2f"|format(o.total) }}
+                </p>
+
+                <p>
+                    <b>Status:</b> {{ o.status }}
+                </p>
+
+                {% if o.status == 'PENDING' %}
+                    <form method="post"
+                          action="/admin/supplier-order/{{ o.id }}/receive">
+
+                        <label>Batch expiry date</label>
+
+                        <input
+                            type="date"
+                            name="expiry_date"
+                            min="{{ today }}"
+                            required
+                        >
+
+                        <button class="btn" type="submit">
+                            Receive Order
+                        </button>
+                    </form>
+
+                {% elif o.status == 'RECEIVED' %}
+                    <p><b>Received successfully</b></p>
+                {% endif %}
+            </div>
+        {% endfor %}
+    {% else %}
+        <p>No supplier orders yet.</p>
+    {% endif %}
+</section>
+{% endblock %}

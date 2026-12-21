@@ -1,0 +1,61 @@
+
+{% extends "base.html" %}
+
+{% block content %}
+
+<section class="hero">
+    <p>THE BEAUTY EDIT</p>
+    <h1>Your glow, your way.</h1>
+    <span>Skincare · Makeup · Haircare · Body Care</span>
+</section>
+
+<section class="search-section">
+    <form method="GET" action="{{ url_for('home') }}">
+        <input
+            type="search"
+            name="q"
+            placeholder="Search for skincare, makeup, haircare..."
+            value="{{ q }}"
+        >
+        <button type="submit" class="btn">Search</button>
+
+        {% if q %}
+            <a href="{{ url_for('home') }}">Clear</a>
+        {% endif %}
+    </form>
+</section>
+
+<h2>
+    {% if q %}
+        Search results for "{{ q }}"
+    {% else %}
+        Explore the collection
+    {% endif %}
+</h2>
+
+<div class="grid">
+
+    {% for p in products %}
+
+    <article class="card">
+        <a href="/product/{{p.id}}">
+            <img src="{{p.image_url}}" alt="{{p.name}}">
+            <small>{{p.category}}</small>
+            <h3>{{p.name}}</h3>
+            <p>{{p.description}}</p>
+        </a>
+
+        <a class="btn" href="/product/{{p.id}}">
+            Choose variant
+        </a>
+    </article>
+
+    {% else %}
+
+    <p>No products found. Try another search.</p>
+
+    {% endfor %}
+
+</div>
+
+{% endblock %}
